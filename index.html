@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mustang Infinite Drift Arena</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            background: #0b0f19;
+            font-family: sans-serif;
+            user-select: none;
+        }
+        canvas {
+            display: block;
+            background: #141a29;
+        }
+        .ui-panel {
+            position: absolute;
+            background: rgba(15, 22, 38, 0.9);
+            border: 2px solid #00ffcc;
+            border-radius: 10px;
+            padding: 15px;
+            color: #fff;
+            z-index: 10;
+            box-shadow: 0 0 15px rgba(0,255,204,0.3);
+        }
+        #controls {
+            top: 20px;
+            left: 20px;
+            width: 200px;
+        }
+        #audio {
+            top: 20px;
+            right: 20px;
+            width: 240px;
+        }
+        #stats {
+            bottom: 20px;
+            left: 20px;
+            font-family: monospace;
+            font-size: 16px;
+        }
+        #chase-setup {
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 280px;
+            text-align: center;
+        }
+        #open-setup-btn {
+            display: none;
+            bottom: 20px;
+            left: 240px;
+            width: 140px;
+            background: #ff3366;
+            border-color: #ff3366;
+            color: #fff;
+            position: absolute;
+            z-index: 10;
+            padding: 10px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .close-x {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            color: #ff3366;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 18px;
+            transition: 0.2s;
+        }
+        .close-x:hover {
+            color: #fff;
+        }
+        .btn {
+            background: #1f2d4d;
+            border: 1px solid #00ffcc;
+            color: #00ffcc;
+            padding: 10px;
+            width: 100%;
+            margin-bottom: 8px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn:hover {
+            background: #00ffcc;
+            color: #000;
+        }
+        .btn.active {
+            background: #ff3366;
+            color: #fff;
+            border-color: #ff3366;
+        }
+        .radio-btn {
+            background: #111726;
+            border: 1px solid #445577;
+            color: #aaa;
+            padding: 8px;
+            width: 100%;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: left;
+            margin-bottom: 4px;
+        }
+        .radio-btn.playing {
+            background: #00ffcc;
+            color: #000;
+            font-weight: bold;
+        }
+        .inst {
+            font-size: 11px;
+            color: #8899af;
+            line-height: 1.4;
+            margin-top: 5px;
+        }
+        .form-group {
+            margin-bottom: 12px;
+            text-align: left;
+        }
+        .form-group label {
+            display: block;
+            font-size: 12px;
+            color: #00ffcc;
+            margin-bottom: 4px;
+            font-weight: bold;
+        }
+        .form-group select, .form-group input {
+            width: 100%;
+            padding: 6px;
+            background: #111726;
+            border: 1px solid #445577;
+            color: #fff;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        #game-overlay {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            font-weight: bold;
+            text-shadow: 0 0 15px rgba(0,0,0,1);
+            z-index: 20;
+            text-align: center;
+            font-family: monospace;
+            color: #fff;
+        }
+        #minimap-container {
+            bottom: 20px;
+            right: 20px;
+            width: 160px;
+            height: 160px;
+            padding: 5px;
+            border-color: #ff3366;
+            box-shadow: 0 0 15px rgba(255,51,102,0.3);
+        }
+        #minimapCanvas {
+            background: #0d1321;
+            border: 1px solid #ff3366;
+            border-radius: 6px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="controls" class="ui-panel">
+        <button id="cam-btn" class="btn">View: Close Chase</button>
+        <button id="drift-btn" class="btn">Drift Mode: OFF</button>
+        <div class="inst">
+            <strong>Controls:</strong><br>
+            • Drive: W / Up Arrow<br>
+            • Reverse: S / Down Arrow<br>
+            • Steer: A/D or Left/Right
+        </div>
+    </div>
+
+    <div id="audio" class="ui-panel">
+        <div style="font-weight:bold; color:#00ffcc; margin-bottom:8px;">💥 MUSTANG RADIO</div>
+        <button class="radio-btn" onclick="playMusic('pop')">🎵 Pop Radio (Upbeat)</button>
+        <button class="radio-btn" onclick="playMusic('rock')">🎸 Rock Station (Heavy)</button>
+        <button class="radio-btn" onclick="playMusic('calm')">🌊 Calm Waves (Ambient)</button>
+        <button class="radio-btn" onclick="playMusic('off')">🛑 Radio Off</button>
+        
+        <div class="form-group" style="margin-top: 10px; margin-bottom: 0;">
+            <label>🎚️ Volume: <span id="vol-val">50%</span></label>
+            <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.5">
+        </div>
+    </div>
+
+    <!-- Mode Config Menu -->
+    <div id="chase-setup" class="ui-panel">
+        <div class="close-x" id="close-setup-x">X</div>
+        <div style="font-weight:bold; color:#ff3366; font-size: 18px; margin-bottom:12px; text-shadow: 0 0 5px #ff3366; padding-right: 20px;">🚓 COP CHASE MODE</div>
+        
+        <div class="form-group">
+            <label>Number of Cops</label>
+            <select id="cop-count">
+                <option value="1">1 Cop Car</option>
+                <option value="2" selected>2 Cop Cars</option>
+                <option value="3">3 Cop Cars</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>Survival Time (seconds)</label>
+            <input type="number" id="chase-duration" min="5" max="300" value="30">
+        </div>
+        
+        <button id="start-btn" class="btn" style="background:#ff3366; border-color:#ff3366; color:#fff; margin-top:5px;">START PURSUIT</button>
+    </div>
+
+    <button id="open-setup-btn">🚓 Open Setup</button>
+
+    <div id="stats" class="ui-panel">
+        <div>Speed: <span id="sp" style="color:#00ffcc; font-weight:bold;">0</span> MPH</div>
+        <div id="chase-ui" style="display:none; margin-top: 5px;">Time Left: <span id="timer-val" style="color:#ff3366; font-weight:bold;">30</span>s</div>
+    </div>
+
+    <!-- Radar Minimap Display -->
+    <div id="minimap-container" class="ui-panel">
+        <canvas id="minimapCanvas" width="160" height="160"></canvas>
+    </div>
+
+    <div id="game-overlay"></div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const mapCanvas = document.getElementById('minimapCanvas');
+        const mapCtx = mapCanvas.getContext('2d');
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        let viewMode = 'close';
+        let driftMode = false;
+        let gameActive = false;
+        let gameEnding = false;
+        let countdownActive = false;
+        const gridSpacing = 150;
+        let skidmarks = [];
+        let cops = [];
+        let chaseTimer = 30;
+        let timerInterval = null;
+
+        // Player Parameters
+        const car = {
+            x: 0,
+            y: 0,
+            width: 30,
+            length: 65,
+            speed: 0,
+            maxSpeed: 24,
+            maxRev: -8,
+            accel: 0.4,
+            deccel: 0.2,
+            brake: 0.8,
+            friction: 0.08,
+            angle: 0,
+            steerAngle: 0,
+            maxSteer: 0.4,
+            steerSpeed: 0.04,
+            driftFactor: 0.975, // Updated for higher slide speeds
+            normalFactor: 0.12,
+            vx: 0,
+            vy: 0
+        };
+
+        const keys = {};
+        window.addEventListener('keydown', e => { keys[e.key] = true; });
+        window.addEventListener('keyup', e => { keys[e.key] = false; });
+
+        document.getElementById('cam-btn').addEventListener('click', function() {
+            viewMode = (viewMode === 'close') ? 'wide' : 'close';
+            this.innerText = `View: ${viewMode === 'close' ? 'Close Chase' : 'Wide Arena'}`;
+        });
+
+        document.getElementById('drift-btn').addEventListener('click', function() {
+            driftMode = !driftMode;
+            if(driftMode) {
+                this.classList.add('active');
+                this.innerText = 'Drift Mode: ON';
+            } else {
+                this.classList.remove('active');
+                this.innerText = 'Drift Mode: OFF';
+            }
+        });
+
+        // Close/Minimize Setup Screen Menu Panel
+        document.getElementById('close-setup-x').addEventListener('click', function() {
+            document.getElementById('chase-setup').style.display = 'none';
+            document.getElementById('open-setup-btn').style.display = 'block';
+        });
+
+        document.getElementById('open-setup-btn').addEventListener('click', function() {
+            document.getElementById('chase-setup').style.display = 'block';
